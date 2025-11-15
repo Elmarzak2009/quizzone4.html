@@ -1,0 +1,377 @@
+// --- DATI DEL QUIZ ---
+const QUIZ_DATA = [
+    {
+        id: 1,
+        question: "1/10: Quale delle seguenti è una forma di Intelligenza Artificiale usata per creare immagini da zero?",
+        options: ["Machine Vision", "Natural Language Processing (NLP)", "IA Generativa", "Riconoscimento Vocale"],
+        correct: "IA Generativa"
+    },
+    {
+        id: 2,
+        question: "2/10: Cosa impara un sistema di 'Machine Learning'?",
+        options: ["Impara a cucinare", "Impara a programmare in C++", "Impara pattern e regole dai dati", "Impara a disegnare"],
+        correct: "Impara pattern e regole dai dati"
+    },
+    {
+        id: 3,
+        question: "3/10: La capacità di un'IA di 'capire' il testo umano e rispondere si chiama:",
+        options: ["Deep Fiction", "Neural Networking", "Natural Language Processing (NLP)", "Quantum Entanglement"],
+        correct: "Natural Language Processing (NLP)"
+    },
+    {
+        id: 4,
+        question: "4/10: Chi ha proposto il famoso 'Test di Imitazione' (oggi noto come Test di Turing)?",
+        options: ["Bill Gates", "Alan Turing", "Elon Musk", "Ada Lovelace"],
+        correct: "Alan Turing"
+    },
+    {
+        id: 5,
+        question: "5/10: Qual è l'unità base di una Rete Neurale Artificiale?",
+        options: ["Un Pixel", "Un Algoritmo", "Un Neurone Artificiale", "Un Bit"],
+        correct: "Un Neurone Artificiale"
+    },
+    {
+        id: 6,
+        question: "6/10: Le raccomandazioni di film su Netflix o video su YouTube usano l'IA? (Sì/No)",
+        options: ["No, è casuale", "Sì, per creare un profilo di preferenza", "Solo su Netflix", "Solo su YouTube"],
+        correct: "Sì, per creare un profilo di preferenza"
+    },
+    {
+        id: 7,
+        question: "7/10: Quale settore beneficia maggiormente dell'IA per la diagnosi rapida di immagini (Raggi X, TAC)?",
+        options: ["Finanza", "Medicina", "Astronomia", "Geologia"],
+        correct: "Medicina"
+    },
+    {
+        id: 8,
+        question: "8/10: Un robot aspirapolvere che mappa la tua casa e impara la disposizione delle stanze utilizza l'IA?",
+        options: ["No, è solo un timer", "Sì, utilizza sensori e algoritmi per la navigazione intelligente", "Sì, ma solo i modelli costosi", "No, è telecomandato"],
+        correct: "Sì, utilizza sensori e algoritmi per la navigazione intelligente"
+    },
+    {
+        id: 9,
+        question: "9/10: L'IA, al momento, possiede la 'coscienza' (la capacità di essere consapevole di sé stessa)? (Sì/No)",
+        options: ["Sì, i supercomputer l'hanno già", "No, simula l'intelligenza ma non ha coscienza", "Solo in alcuni laboratori segreti", "Dipende dal colore del robot"],
+        correct: "No, simula l'intelligenza ma non ha coscienza"
+    },
+    {
+        id: 10,
+        question: "10/10: Quale dei seguenti è un rischio associato all'uso non etico dell'IA?",
+        options: ["Previsioni meteo sbagliate", "L'IA crea musica brutta", "Bias (pregiudizi) e discriminazione", "I robot rubano tutti i gelati"],
+        correct: "Bias (pregiudizi) e discriminazione"
+    }
+];
+
+// --- CLASSE PER LA GESTIONE AVANZATA DEL QUIZ ---
+class QuizManager {
+    constructor(data) {
+        this.questions = data;
+        this.currentIndex = 0;
+        this.score = 0;
+        this.answersLog = []; // Per tenere traccia di tutte le risposte date
+        this.totalQuestions = data.length;
+        this.DELAY_MS = 2500; 
+
+        // Riferimenti al DOM
+        this.dom = {
+            quizArea: document.getElementById('quiz-area'),
+            startScreen: document.getElementById('start-screen'),
+            resultScreen: document.getElementById('result-screen'),
+            startBtn: document.getElementById('start-btn'),
+            progressBar: document.getElementById('progress-bar'),
+            questionCounter: document.getElementById('question-counter'),
+            finalScore: document.getElementById('final-score'),
+            resultTitle: document.getElementById('result-title'),
+            finalMessage: document.getElementById('final-message'),
+            detailsArea: document.createElement('div') // Nuovo elemento per i dettagli
+        };
+
+        // Inizializzazione (aggiunge l'event listener)
+        this.dom.startBtn.addEventListener('click', () => this.startQuiz());
+    }
+
+    /**
+     * Resetta lo stato e avvia il quiz.
+     */
+    startQuiz() {
+        this.currentIndex = 0;
+        this.score = 0;
+        this.answersLog = [];
+        this.dom.resultScreen.classList.remove('active');
+        this.dom.detailsArea.innerHTML = '';
+        
+        this.dom.startScreen.classList.remove('active');
+        this.dom.startScreen.classList.add('exit');
+
+        setTimeout(() => {
+            this.dom.startScreen.classList.add('hidden');
+            this.loadQuestion(this.currentIndex);
+        }, 600); 
+    }
+
+    /**
+     * Aggiorna la barra di avanzamento e il contatore.
+     */
+    updateProgressBar() {
+        const progress = (this.currentIndex / this.totalQuestions) * 100;
+        this.dom.progressBar.style.width = `${progress}%`;
+        
+        if (this.currentIndex < this.totalQuestions) {
+            this.dom.questionCounter.textContent = `Domanda ${this.currentIndex + 1} di ${this.totalQuestions}`;
+        } else {
+            this.dom.questionCounter.textContent = 'Quiz completato!';
+        }
+    }
+
+    /**
+     * Carica e visualizza la domanda corrente.
+     * @param {number} index - L'indice della domanda da caricare.
+     */
+    loadQuestion(index) {
+        this.updateProgressBar();
+        if (index >= this.totalQuestions) {
+            this.showResults();
+            return;
+        }
+
+        const q = this.questions[index];
+        
+        // Costruisce l'HTML della nuova domanda
+        let questionHTML = `
+            <div id="q-card-${index}" class="quiz-card active">
+                <p class="question-text">${q.question}</p>
+                <div class="options-container">
+        `;
+
+        // Genera i bottoni di opzione e assegna il gestore di evento
+        q.options.forEach(option => {
+            questionHTML += `<button class="option-btn" data-answer="${option}">${option}</button>`;
+        });
+
+        questionHTML += `
+                </div>
+                <p class="feedback-text" id="feedback-msg-${index}"></p>
+            </div>
+        `;
+
+        this.dom.quizArea.innerHTML = questionHTML;
+
+        // Assegna il listener agli elementi appena creati nel DOM
+        const newCard = document.getElementById(`q-card-${index}`);
+        newCard.querySelectorAll('.option-btn').forEach(button => {
+            button.addEventListener('click', (e) => this.handleAnswerClick(e.target));
+        });
+        
+        newCard.classList.add('active');
+    }
+
+    /**
+     * Gestisce il click sulla risposta, fornendo feedback e passando alla successiva.
+     * @param {HTMLElement} button - Il bottone cliccato.
+     */
+    handleAnswerClick(button) {
+        const userAnswer = button.getAttribute('data-answer');
+        const q = this.questions[this.currentIndex];
+        const correct = q.correct;
+        const isCorrect = userAnswer === correct;
+        
+        this.disableOptions();
+
+        // 1. Fornisce feedback visivo (colori e animazioni)
+        const options = document.querySelectorAll('.option-btn');
+        options.forEach(btn => {
+            const optionAnswer = btn.getAttribute('data-answer');
+            if (optionAnswer === correct) {
+                btn.classList.add('correct');
+            } else if (btn === button) {
+                btn.classList.add('incorrect');
+            } else {
+                btn.style.opacity = '0.5'; 
+            }
+        });
+
+        // 2. Aggiorna il punteggio e registra la risposta
+        const feedbackMsg = document.getElementById(`feedback-msg-${this.currentIndex}`);
+        feedbackMsg.style.display = 'block';
+        
+        if (isCorrect) {
+            this.score++;
+            feedbackMsg.innerHTML = '✅ **CORRETTO!** Hai sbloccato il prossimo livello!';
+            feedbackMsg.style.color = 'var(--color-correct)';
+        } else {
+            feedbackMsg.innerHTML = `❌ **ERRATO!** La risposta giusta era: ${correct}`;
+            feedbackMsg.style.color = 'var(--color-incorrect)';
+        }
+
+        this.answersLog.push({
+            questionId: q.id,
+            questionText: q.question,
+            userAnswer: userAnswer,
+            correctAnswer: correct,
+            isCorrect: isCorrect
+        });
+
+        // 3. Prepara per la prossima domanda
+        this.currentIndex++;
+        setTimeout(() => this.goToNextQuestion(), this.DELAY_MS);
+    }
+
+    /**
+     * Disabilita tutti i bottoni di risposta attuali.
+     */
+    disableOptions() {
+        document.querySelectorAll('.option-btn').forEach(btn => btn.disabled = true);
+    }
+
+    /**
+     * Gestisce l'animazione di transizione tra le domande.
+     */
+    goToNextQuestion() {
+        const oldCard = document.getElementById(`q-card-${this.currentIndex - 1}`);
+        
+        if (oldCard) {
+            oldCard.classList.remove('active');
+            oldCard.classList.add('exit');
+        }
+
+        setTimeout(() => {
+            this.loadQuestion(this.currentIndex);
+            if (oldCard) oldCard.remove(); 
+        }, 600); // 600ms è il tempo della transizione CSS
+    }
+
+    /**
+     * Visualizza la schermata finale e genera i dettagli del risultato.
+     */
+    showResults() {
+        this.updateProgressBar();
+        this.dom.quizArea.innerHTML = '';
+        
+        const percentage = (this.score / this.totalQuestions) * 100;
+        
+        this.dom.finalScore.textContent = `${this.score} / ${this.totalQuestions}`;
+        this.dom.resultScreen.classList.remove('hidden');
+        this.dom.resultScreen.classList.add('active');
+
+        // Imposta il messaggio finale in base al punteggio
+        if (this.score === this.totalQuestions) {
+            this.dom.resultTitle.textContent = "🏆 AI MASTER LEVEL! 🏆";
+            this.dom.finalMessage.textContent = "Sei un vero Guru dell'Intelligenza Artificiale! Punteggio Perfetto!";
+            this.dom.resultTitle.style.color = 'var(--color-primary)';
+        } else if (percentage >= 70) {
+            this.dom.resultTitle.textContent = "🥇 Ottimo Lavoro! 🥇";
+            this.dom.finalMessage.textContent = "Hai dimostrato una solida conoscenza dell'IA. Sei quasi un Master!";
+            this.dom.resultTitle.style.color = 'var(--color-correct)';
+        } else {
+            this.dom.resultTitle.textContent = "📘 È Ora di Studiare! 📘";
+            this.dom.finalMessage.textContent = "Riprova la sfida per migliorare le tue conoscenze sull'IA!";
+            this.dom.resultTitle.style.color = 'var(--color-secondary)';
+        }
+
+        // Generazione della sezione dettagliata dei risultati (più elaborata)
+        this.generateDetailedResults();
+        
+        // Nasconde gli indicatori di progresso
+        this.dom.questionCounter.style.display = 'none';
+        this.dom.progressBar.parentNode.style.display = 'none';
+    }
+    
+    /**
+     * Genera una sezione dettagliata (creata interamente in JS) con tutte le risposte.
+     */
+    generateDetailedResults() {
+        this.dom.detailsArea.className = 'detailed-results-container';
+        let detailsHTML = '<h3>Riepilogo delle Risposte:</h3><ul class="results-list">';
+        
+        this.answersLog.forEach(log => {
+            const statusClass = log.isCorrect ? 'result-correct' : 'result-incorrect';
+            const icon = log.isCorrect ? '✅' : '❌';
+            
+            detailsHTML += `
+                <li class="${statusClass}">
+                    ${icon} <strong>Domanda ${log.questionId}:</strong> ${log.questionText}
+                    <div class="answer-details">
+                        <span class="user-answer-text">La tua risposta: <em>${log.userAnswer}</em></span>
+                        ${log.isCorrect ? '' : `<span class="correct-answer-text">Corretta: ${log.correctAnswer}</span>`}
+                    </div>
+                </li>
+            `;
+        });
+        
+        detailsHTML += '</ul>';
+        this.dom.detailsArea.innerHTML = detailsHTML;
+        
+        // Inserisce la sezione dettagliata sotto il messaggio finale
+        this.dom.resultScreen.insertBefore(this.dom.detailsArea, this.dom.resultScreen.querySelector('.main-btn'));
+    }
+}
+
+// Avvia il quiz manager all'inizio
+window.onload = () => {
+    // Si assicura che il contenitore dei dettagli sia inizializzato nel DOM (per i nuovi stili)
+    const resultArea = document.getElementById('result-screen');
+    if (resultArea && resultArea.querySelector('.detailed-results-container')) {
+        resultArea.querySelector('.detailed-results-container').remove();
+    }
+    
+    new QuizManager(QUIZ_DATA);
+};
+/* --- STILI PER LA SEZIONE RISULTATI DETTAGLIATI (Generata interamente in JS) --- */
+
+.detailed-results-container {
+    margin-top: 30px;
+    padding: 15px;
+    background-color: #2c3e50; /* Sfondo scuro per contrasto */
+    border-radius: 10px;
+    max-height: 250px;
+    overflow-y: auto; /* Scorrevole se ci sono troppe domande */
+    text-align: left;
+    border: 2px solid var(--color-primary);
+}
+
+.detailed-results-container h3 {
+    color: var(--color-secondary);
+    border-bottom: 2px solid #34495e;
+    padding-bottom: 5px;
+    margin-bottom: 10px;
+}
+
+.results-list {
+    list-style: none;
+    padding: 0;
+}
+
+.results-list li {
+    padding: 10px 0;
+    border-bottom: 1px dashed #44596e;
+    font-size: 0.9em;
+    line-height: 1.4;
+}
+
+.results-list li:last-child {
+    border-bottom: none;
+}
+
+.result-correct {
+    color: var(--color-correct);
+}
+
+.result-incorrect {
+    color: var(--color-incorrect);
+}
+
+.answer-details {
+    margin-top: 5px;
+    padding-left: 15px;
+}
+
+.user-answer-text {
+    display: block;
+    color: #bdc3c7; /* Grigio chiaro */
+}
+
+.correct-answer-text {
+    display: block;
+    font-weight: bold;
+    color: var(--color-primary); /* Ciano per la risposta giusta */
+}
